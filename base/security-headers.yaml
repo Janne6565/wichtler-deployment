@@ -1,0 +1,31 @@
+# Response headers for every route on the Ingress, the API included. Same origin for web app
+# and API, so one policy covers both.
+#
+#   style-src 'unsafe-inline'  React and Radix write style attributes; each is an inline style.
+#   font-src  'self'           fonts are bundled, nothing is loaded from Google.
+#   frame-ancestors 'none'     nothing frames this app; rolling and revealing are one click.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: security-headers
+spec:
+  headers:
+    contentTypeNosniff: true
+    contentSecurityPolicy: >-
+      default-src 'self';
+      script-src 'self';
+      style-src 'self' 'unsafe-inline';
+      font-src 'self';
+      img-src 'self' data:;
+      connect-src 'self';
+      object-src 'none';
+      base-uri 'self';
+      form-action 'self';
+      frame-ancestors 'none'
+    # One year; no includeSubDomains, this host has no business speaking for the others.
+    stsSeconds: 31536000
+    customResponseHeaders:
+      X-Frame-Options: DENY
+      # Invite codes are in the path; they should not travel to anybody in a Referer.
+      Referrer-Policy: no-referrer
+      Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()

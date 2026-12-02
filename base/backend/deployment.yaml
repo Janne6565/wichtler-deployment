@@ -1,0 +1,95 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  annotations:
+    # Roll the pod when the config map or a sealed secret changes.
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  # One replica on purpose: the rate-limit buckets live in memory.
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: backend
+          image: ghcr.io/janne6565/wichtler-backend:placeholder
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: wichtler-backend-config
+          env:
+            - name: WICHTLER_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: wichtler-db-secret
+                  key: POSTGRES_PASSWORD
+            # No fallback anywhere: the app refuses to start without it.
+            - name: WICHTLER_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: wichtler-jwt-secret
+                  key: WICHTLER_JWT_SECRET
+            # Same values as AUTHENTIK's WICHTLER_OAUTH_* keys in cluster-deployment's
+            # authentik-secrets; the blueprint registers the client with them.
+            - name: WICHTLER_OAUTH_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: wichtler-oauth-secret
+                  key: WICHTLER_OAUTH_CLIENT_ID
+            - name: WICHTLER_OAUTH_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: wichtler-oauth-secret
+                  key: WICHTLER_OAUTH_CLIENT_SECRET
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: http
+            periodSeconds: 5
+            # Flyway runs at startup.
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 30
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "640Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            # Writable /tmp on a read-only root FS (Tomcat work dir, java.io.tmpdir).
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

@@ -1,0 +1,13 @@
+# Non-secret backend config. Secrets come from the sealed secrets in the overlay.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wichtler-backend-config
+data:
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
+  WICHTLER_DB_URL: jdbc:postgresql://postgres:5432/wichtler
+  WICHTLER_DB_USER: wichtler
+  WICHTLER_FRONTEND_URL: https://wichtler.jannekeipert.de
+  WICHTLER_OAUTH_CALLBACK_URI: https://wichtler.jannekeipert.de/api/v1/auth/oauth/authentik/callback
+  WICHTLER_OAUTH_ADMIN_GROUP: wichtler-admins
+  WICHTLER_COOKIE_SECURE: "true"

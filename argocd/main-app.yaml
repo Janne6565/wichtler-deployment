@@ -1,0 +1,23 @@
+# Registered in cluster-deployment (apps/wichtler.yaml); kept here for reference.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: wichtler
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: wichtler
+  source:
+    repoURL: https://github.com/Janne6565/wichtler-deployment
+    targetRevision: main
+    path: overlays/main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: wichtler
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
