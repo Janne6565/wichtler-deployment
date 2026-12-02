@@ -15,4 +15,4 @@ images:
 - name: ghcr.io/janne6565/wichtler-backend
   newTag: latest
 - name: ghcr.io/janne6565/wichtler-frontend
-  newTag: latest
+  newTag: main-485e316
