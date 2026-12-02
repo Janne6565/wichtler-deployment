@@ -13,6 +13,6 @@ resources:
 - sealed-secrets
 images:
 - name: ghcr.io/janne6565/wichtler-backend
-  newTag: latest
+  newTag: main-e8b0708
 - name: ghcr.io/janne6565/wichtler-frontend
   newTag: main-485e316
